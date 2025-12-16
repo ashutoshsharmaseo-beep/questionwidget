@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Officer’s Challenge</title>
+<style>
+:root {
+  --blue: #3399ff;
+  --dark-blue: #005cbf;
+  --card-bg: #f9f9f9;
+  --text-dark: #003366;
+  --highlight-red: #d32f2f;
+}
+
+/* GLOBAL */
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  font-family: 'Inter', sans-serif;
+}
+
+.battle-container {
+  max-width: 500px;
+  margin: 40px auto;
+  padding: 0 15px;
+  text-align: center;
+}
+
+/* CARD */
+.battle-card {
+  background: var(--card-bg);
+  padding: 28px;
+  border-radius: 18px;
+  box-shadow: 0 10px 32px rgba(0,0,0,0.08);
+  margin-bottom: 20px;
+}
+
+.hidden { display: none; }
+.fadeIn { animation: fadeIn .45s ease-out; }
+
+/* QUESTIONS */
+.q { margin-bottom: 18px; text-align: left; }
+.q label { font-size: 15px; font-weight: 600; color: var(--text-dark); }
+.q input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--blue);
+  background: #f0f8ff;
+  transition: .2s;
+  color: var(--text-dark);
+}
+.q input:focus { background: #fff; border-color: var(--dark-blue); }
+
+/* BUTTONS */
+.btn-primary, .btn-upgrade {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, var(--blue), var(--dark-blue));
+}
+.btn-primary:hover { transform: translateY(-2px); }
+
+.btn-upgrade {
+  background: linear-gradient(90deg, var(--dark-blue), var(--blue));
+  font-size: 17px;
+  padding: 15px;
+  margin-top: 24px;
+  border-radius: 14px;
+}
+.btn-upgrade:hover { transform: translateY(-2px); }
+
+/* TIMER */
+.timer-container {
+  height: 10px;
+  background: #d6e6ff;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+#timer-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--dark-blue));
+  transition: width 1s linear;
+}
+#timer-text {
+  color: var(--text-dark);
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+/* RESULT ELEMENTS */
+.score-line { font-size: 18px; font-weight: 600; color: var(--dark-blue); }
+.feedback-line { font-weight: 600; margin-bottom:12px; } /* color set dynamically in JS */
+
+/* INSIGHT */
+.insight-box {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #1a237e;
+  background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+}
+.insight-text { font-size: 15px; color: #bf360c; line-height:1.45; }
+
+/* BREAKDOWN */
+.answer-breakdown {
+  margin-top: 18px;
+  padding: 12px 14px;
+  background: #e0f7fa;
+  border-radius: 12px;
+  border-left: 4px solid #00acc1;
+}
+.answer-item { margin-bottom: 8px; font-weight: 500; }
+.correct { color: #388e3c; font-weight: 600; }
+.incorrect { color: #d32f2f; font-weight: 600; }
+.answer-text { color: #01579b; font-weight: 500; }
+
+/* ANIMATIONS */
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+
+/* HIGHLIGHTED TEXT */
+.highlight-text {
+  font-style: italic;
+  color: var(--highlight-red);
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<div class="battle-container">
+
+  <!-- START CARD -->
+  <div id="startCard" class="battle-card flip-card">
+    <h1 style="font-size:32px; margin-bottom:10px; color: var(--dark-blue);">🎖 Officer’s Challenge</h1>
+    <p style="font-size:16px; margin-bottom:12px; color: var(--blue);">Test your Maths, Physics, Chemistry & GAT in 3 tough questions!</p>
+    <p class="highlight-text">
+      Attention Cadet! Only the sharpest will complete this mission. Can you conquer? Prove your skills in Maths, Physics & GAT!
+    </p>
+    <button id="startBtn" class="btn-primary">Start Test</button>
+  </div>
+
+  <!-- QUIZ CARD -->
+  <div id="quizCard" class="battle-card hidden">
+    <div id="questions"></div>
+
+    <div class="timer-container">
+      <div id="timer-bar"></div>
+    </div>
+    <p id="timer-text">120s</p>
+
+    <button id="submitBtn" class="btn-primary">Submit Answers</button>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div id="resultCard" class="battle-card hidden fadeIn">
+    <h3 style="color: var(--dark-blue);">Your Performance</h3>
+    <p id="scoreText" class="score-line"></p>
+    <p id="feedbackText" class="feedback-line"></p>
+
+    <div id="insightBox" class="insight-box hidden">
+      <div id="insightContent" class="insight-text"></div>
+    </div>
+
+    <div id="answerBreakdown" class="answer-breakdown"></div>
+
+    <button class="btn-upgrade" onclick="unlock()">Unlock Full Preparation Only in Re.1 👉</button>
+  </div>
+</div>
+
+<script>
+// FEEDBACK & INSIGHT
+const FEEDBACK = [
+  "Better luck next time, cadet!",
+  "You got 1 right — push harder!",
+  "Almost there! One more step!",
+  "Excellent! Clear strategy!"
+];
+
+const INSIGHT = [
+  "Mission success needs focused prep — stay sharp.",
+  "Small drills make big victories — keep training.",
+  "You're close to officer-level readiness.",
+  "Build on this to stay ahead in the ranks."
+];
+
+// NDA/CDS-level questions
+const QUESTIONS = [
+  {q:"A projectile is fired with speed 20 m/s at 30° to horizontal. Find max height (m).", type:"number", answer:"5.10"},
+  {q:"Solve: 2x² - 7x + 3 = 0", type:"text", answer:"x=1 or x=1.5"},
+  {q:"If log₂8 = ?", type:"number", answer:"3"},
+  {q:"He is fond ___ classical music. (A) on (B) in (C) of (D) about", type:"mcq", answer:"C"},
+  {q:"Meaning of idiom 'Break the ice': (A) Avoid tension (B) Make a start (C) Conquer fear (D) Speak first", type:"mcq", answer:"B"},
+  {q:"Green Revolution mainly improved production of which crop?", type:"text", answer:"Wheat"}
+];
+
+// STATE
+let chosen = [];
+let timer = null;
+let timeLeft = 120;
+
+// HELPERS
+const el=id=>document.getElementById(id);
+const pickRandomItems=(arr,count)=>{ const set=new Set(); while(set.size<count) set.add(arr[Math.floor(Math.random()*arr.length)]); return [...set]; }
+
+// INIT
+document.addEventListener("DOMContentLoaded",()=>{ 
+  el("startBtn").addEventListener("click", startTest);
+  el("submitBtn").addEventListener("click", calculateResult);
+});
+
+// START TEST
+function startTest(){
+  el("startCard").classList.add("hidden");
+  el("quizCard").classList.remove("hidden");
+  generateQuestions();
+  startTimer();
+}
+
+// QUESTIONS
+function generateQuestions(){
+  chosen=pickRandomItems(QUESTIONS,3);
+  el("questions").innerHTML=chosen.map((q,i)=>`
+    <div class="q fadeIn">
+      <label>${i+1}) ${q.q}</label>
+      <input id="q${i}" type="${q.type}" placeholder="Your answer">
+    </div>
+  `).join("");
+}
+
+// TIMER
+function startTimer(){
+  timeLeft=120;
+  timer=setInterval(()=>{
+    timeLeft--;
+    el("timer-text").innerText=`${timeLeft}s`;
+    el("timer-bar").style.width=`${(timeLeft/120)*100}%`;
+    if(timeLeft<=0){
+      clearInterval(timer);
+      calculateResult();
+    }
+  },1000);
+}
+
+// RESULTS
+function calculateResult(){
+  clearInterval(timer);
+  let score=chosen.reduce((acc,q,i)=>{
+    const ans=el(`q${i}`).value.trim().toLowerCase();
+    return acc+(ans===q.answer.toLowerCase()?1:0);
+  },0);
+  showResult(score);
+}
+
+function showResult(score){
+  el("scoreText").innerText=`You scored ${score}/3`;
+
+  // Feedback nudge in different color
+  const feedbackColors = ["#d32f2f", "#f57c00", "#fbc02d", "#388e3c"]; // red, orange, yellow, green
+  el("feedbackText").innerText=FEEDBACK[score];
+  el("feedbackText").style.color = feedbackColors[score];
+
+  el("insightBox").classList.remove("hidden");
+  el("insightContent").innerHTML=INSIGHT[score];
+
+  el("answerBreakdown").innerHTML = chosen.map((q,i)=>{
+    const user = el(`q${i}`).value.trim().toLowerCase();
+    const correct = user === q.answer.toLowerCase();
+    if(correct){
+      return `<div class="answer-item">Q${i+1}: <span class="correct">Correct</span></div>`;
+    } else {
+      return `<div class="answer-item">Q${i+1}: <span class="incorrect">Incorrect</span> <span class="answer-text">(Ans: ${q.answer})</span></div>`;
+    }
+  }).join("");
+
+  el("quizCard").classList.add("hidden");
+  el("resultCard").classList.remove("hidden");
+  el("resultCard").scrollIntoView({behavior:"smooth"});
+}
+
+// UNLOCK BUTTON
+function unlock(){ window.open("https://testbk.co/1idg3","_blank"); }
+</script>
+
+</body>
+</html>
+                                                                                                                                                                                                                                                                                                                      
+
+
